@@ -18,7 +18,7 @@ import java.util.Map;
 public class Config {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
-    private static final ModConfigSpec.ConfigValue<List<? extends com.electronwill.nightconfig.core.Config>> OVERRIDES = BUILDER.comment("Block overrides, breaktime(-1 is bedrock), blast prot, drops and required items").defineListAllowEmpty("overrides", List::of, null, Config::validateOverride);
+	private static final ModConfigSpec.ConfigValue<List<? extends com.electronwill.nightconfig.core.Config>> OVERRIDES = BUILDER.defineListAllowEmpty("overrides", List::of, null, Config::validateOverride);
 
     static final ModConfigSpec SPEC = BUILDER.build();
 
@@ -41,24 +41,26 @@ public class Config {
         return id != null && BuiltInRegistries.ITEM.containsKey(id);
     }
 
-    private static boolean validateOverride(Object obj) {
-        if(!(obj instanceof UnmodifiableConfig cfg)) { return false; }
+	private static boolean validateOverride(Object obj) {
+    	if(!(obj instanceof UnmodifiableConfig cfg)) { return false; }
 
-        Object idValue = cfg.get("id");
-        if(!(idValue instanceof String id) || !validBlock(id)) { return false; }
+    	Object id = cfg.get("id");
+	    if(!(id instanceof String s) || !validBlock(s)) { return false; }
 
-        Object breakValue = cfg.get("breaktime");
-        if(breakValue != null && !(breakValue instanceof Number)) { return false; }
+    	Object breaktime = cfg.get("breaktime");
+	    if(breaktime != null && !(breaktime instanceof Number)) { return false; }
 
-        Object blastValue = cfg.get("blast");
-        if(blastValue != null && !(blastValue instanceof Number)) { return false; }
+    	Object blast = cfg.get("blast");
+	    if(blast != null && !(blast instanceof Number)) { return false; }
 
-        Object dropValue = cfg.get("drop");
-        if(dropValue != null && (!(dropValue instanceof String drop) || !validItem(drop))) { return false; }
+		Object drop = cfg.get("drop");
+		if(drop != null && (!(drop instanceof String dropId) || !validItem(dropId))) { return false; }
 
-        Object toolValue = cfg.get("tool");
-        return toolValue == null || (toolValue instanceof String tool && validItem(tool));
-    }
+		Object tool = cfg.get("tool");
+		if(tool != null && (!(tool instanceof String toolId) || !validItem(toolId))) { return false; }
+
+	    return true;
+	}
 
     private static Item itemOrNull(String value) {
         return value.equals("none") ? null : BuiltInRegistries.ITEM.get(ResourceLocation.parse(value));
@@ -76,12 +78,8 @@ public class Config {
             Float blast = cfg.get("blast") instanceof Number number ? number.floatValue() : null;
             Item drop = cfg.get("drop") instanceof String value ? itemOrNull(value) : null;
             Item tool = cfg.get("tool") instanceof String value ? itemOrNull(value) : null;
-            parsed.put(block, new Override(
-                    block,
-                    breaktime,
-                    blast,
-                    drop,
-                    tool));
+
+            parsed.put(block, new Override(block, breaktime, blast, drop, tool));
         }
         overrides = Map.copyOf(parsed);
     }
