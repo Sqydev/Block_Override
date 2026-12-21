@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "net.sqyd.block_override.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BDrops_Mixin",
+    "BBlast_Mixin",
+    "BHardness_Mixin"
+  ],
+  "client": [
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}

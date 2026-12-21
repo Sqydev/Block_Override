@@ -1,0 +1,5 @@
+{
+  "itemGroup.block_override": "Example Mod Tab",
+  "block.block_override.example_block": "Example Block",
+  "item.block_override.example_item": "Example Item"
+}
