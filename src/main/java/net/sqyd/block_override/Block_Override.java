@@ -40,6 +40,7 @@ public class Block_Override {
 
     public Block_Override(IEventBus modEventBus, ModContainer modContainer) {
         modEventBus.addListener(this::commonSetup);
+		modEventBus.addListener(Config::onLoad);
 
         BLOCKS.register(modEventBus);
 

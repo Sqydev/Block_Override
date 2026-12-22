@@ -2,7 +2,6 @@ package net.sqyd.block_override;
 
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -14,7 +13,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-@EventBusSubscriber(modid = Block_Override.MODID)
+//? if <1.21.11 {
+import net.minecraft.resources.ResourceLocation;
+//?} else {
+/*import net.minecraft.resources.Identifier;*/
+//?}
+
 public class Config {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
@@ -30,16 +34,31 @@ public class Config {
         return overrides.get(block);
     }
 
-    private static boolean validBlock(String value) {
-        ResourceLocation id = ResourceLocation.tryParse(value);
-        return id != null && BuiltInRegistries.BLOCK.containsKey(id);
-    }
+    //? if <1.21.11 {
+    	private static boolean validBlock(String value) {
+        	ResourceLocation id = ResourceLocation.tryParse(value);
+        	return id != null && BuiltInRegistries.BLOCK.containsKey(id);
+    	}
 
-    private static boolean validItem(String value) {
-        if(value.equals("none")) { return true; }
-        ResourceLocation id = ResourceLocation.tryParse(value);
-        return id != null && BuiltInRegistries.ITEM.containsKey(id);
-    }
+    	private static boolean validItem(String value) {
+        	if(value.equals("none")) { return true; }
+        	ResourceLocation id = ResourceLocation.tryParse(value);
+        	return id != null && BuiltInRegistries.ITEM.containsKey(id);
+    	}
+    //?} else {
+    /*
+		private static boolean validBlock(String value) {
+        	Identifier id = Identifier.tryParse(value);
+        	return id != null && BuiltInRegistries.BLOCK.containsKey(id);
+    	}
+
+    	private static boolean validItem(String value) {
+        	if(value.equals("none")) { return true; }
+        	Identifier id = Identifier.tryParse(value);
+        	return id != null && BuiltInRegistries.ITEM.containsKey(id);
+    	}
+    */
+	//?}
 
 	private static boolean validateOverride(Object obj) {
     	if(!(obj instanceof UnmodifiableConfig cfg)) { return false; }
@@ -63,17 +82,30 @@ public class Config {
 	}
 
     private static Item itemOrNull(String value) {
-        return value.equals("none") ? null : BuiltInRegistries.ITEM.get(ResourceLocation.parse(value));
+        if(value.equals("none")) { return null; }
+        //? if <1.21.2 {
+        	return BuiltInRegistries.ITEM.get(ResourceLocation.parse(value));
+        //?} elif <1.21.11 {
+        	/*return BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(value)).orElse(null);*/
+        //?} else {
+        	/*return BuiltInRegistries.ITEM.getOptional(Identifier.parse(value)).orElse(null);*/
+		//?}
     }
 
     @SubscribeEvent
-    static void onLoad(final ModConfigEvent event) {
+    public static void onLoad(final ModConfigEvent event) {
         Map<Block, Override> parsed = new HashMap<>();
 
         for(com.electronwill.nightconfig.core.Config cfg : OVERRIDES.get()) {
             if(!validateOverride(cfg)) { continue; }
 
-            Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse((String) cfg.get("id")));
+            //? if <1.21.2 {
+            	Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse((String) cfg.get("id")));
+            //?} elif <1.21.11 {
+            	/*Block block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse((String) cfg.get("id"))).orElse(null);*/
+            //?} else {
+            	/*Block block = BuiltInRegistries.BLOCK.getOptional(Identifier.parse((String) cfg.get("id"))).orElse(null);*/
+			//?}
             Float breaktime = cfg.get("breaktime") instanceof Number n ? n.floatValue() : null;
             Float blast = cfg.get("blast") instanceof Number number ? number.floatValue() : null;
             Item drop = cfg.get("drop") instanceof String value ? itemOrNull(value) : null;
