@@ -1,5 +1,16 @@
 package net.sqyd.block_override;
 
+//? if <1.21.4 {
+    import net.neoforged.neoforge.event.AddReloadListenerEvent;
+    import net.minecraft.resources.ResourceLocation;
+//?} elif <1.21.11 {
+    /*import net.neoforged.neoforge.event.AddServerReloadListenersEvent;*/
+    /*import net.minecraft.resources.ResourceLocation;*/
+//?} else {
+    /*import net.neoforged.neoforge.event.AddServerReloadListenersEvent;*/
+    /*import net.minecraft.resources.Identifier;*/
+//?}
+
 import com.mojang.logging.LogUtils;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
@@ -8,7 +19,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.slf4j.Logger;
@@ -30,10 +40,26 @@ public class Block_Override {
         Config.load();
     }
 
+    //? if <1.21.4 {
     private static void onAddReloadListeners(AddReloadListenerEvent event) {
-        ResourceManagerReloadListener reloadListener = (ResourceManager resourceManager) -> Config.load();
+        ResourceManagerReloadListener reloadListener = resourceManager -> Config.load();
         event.addListener(reloadListener);
     }
+    //?} elif <1.21.11 {
+    /*
+        private static void onAddReloadListeners(AddServerReloadListenersEvent event) {
+            ResourceManagerReloadListener reloadListener = resourceManager -> Config.load();
+            event.addListener(ResourceLocation.fromNamespaceAndPath(MODID, "config"), reloadListener);
+        }
+    */
+    //?} else {
+    /*
+        private static void onAddReloadListeners(AddServerReloadListenersEvent event) {
+            ResourceManagerReloadListener reloadListener = resourceManager -> Config.load();
+            event.addListener(Identifier.fromNamespaceAndPath(MODID, "config"), reloadListener);
+        }
+    */
+    //?}
 
     @SubscribeEvent
     public void onServerStarting(ServerStartingEvent event) {

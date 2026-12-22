@@ -1,14 +1,14 @@
 package net.sqyd.block_override;
 
 //? if <1.21.11 {
-import com.electronwill.nightconfig.core.file.FileConfig;
-import com.electronwill.nightconfig.hocon.HoconFormat;
-import net.minecraft.resources.ResourceLocation;
+    import net.minecraft.resources.ResourceLocation;
 //?} else {
-/*import net.minecraft.resources.Identifier;*/
+    /*import net.minecraft.resources.Identifier;*/
 //?}
 
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
+import com.electronwill.nightconfig.core.file.FileConfig;
+import com.electronwill.nightconfig.hocon.HoconFormat;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
