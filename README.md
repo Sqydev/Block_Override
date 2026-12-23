@@ -2,9 +2,9 @@ This mod adds ability to override properties of blocks in one config file.
 
 For now, you can override block's:
   - Breaktime: how long does it take for the block to break(-1 is indestructable).
-  - Blast: blast protection(-1 is inblastable :) ).
-  - Drop: what the block drops if it's mined with correct tool(will add multiples later)
-  - Tool: tool that's compatible with the block(will add multiples later)
+  - Blast: blast protection(-1 is also inblastable :) ).
+  - Drop: what the block drops if it's mined with correct tool
+  - Tool: tool that's compatible with the block
 
 Also, I plan on extending the list of properites you can chainge and maybe even add some item tinkering
 
