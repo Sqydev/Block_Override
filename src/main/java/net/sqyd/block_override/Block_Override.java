@@ -4,12 +4,12 @@ package net.sqyd.block_override;
     import net.neoforged.neoforge.event.AddReloadListenerEvent;
     import net.minecraft.resources.ResourceLocation;
 //?} elif <1.21.11 {
-    /*import net.neoforged.neoforge.event.AddServerReloadListenersEvent;*/
-    /*import net.minecraft.resources.ResourceLocation;*/
-//?} else {
-    /*import net.neoforged.neoforge.event.AddServerReloadListenersEvent;*/
-    /*import net.minecraft.resources.Identifier;*/
-//?}
+    /*import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
+    import net.minecraft.resources.ResourceLocation;
+*///?} else {
+    /*import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
+    import net.minecraft.resources.Identifier;
+*///?}
 
 import com.mojang.logging.LogUtils;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -46,20 +46,20 @@ public class Block_Override {
         event.addListener(reloadListener);
     }
     //?} elif <1.21.11 {
-    /*
-        private static void onAddReloadListeners(AddServerReloadListenersEvent event) {
+    
+        /*private static void onAddReloadListeners(AddServerReloadListenersEvent event) {
             ResourceManagerReloadListener reloadListener = resourceManager -> Config.load();
             event.addListener(ResourceLocation.fromNamespaceAndPath(MODID, "config"), reloadListener);
         }
-    */
-    //?} else {
-    /*
-        private static void onAddReloadListeners(AddServerReloadListenersEvent event) {
+    
+    *///?} else {
+    
+        /*private static void onAddReloadListeners(AddServerReloadListenersEvent event) {
             ResourceManagerReloadListener reloadListener = resourceManager -> Config.load();
             event.addListener(Identifier.fromNamespaceAndPath(MODID, "config"), reloadListener);
         }
-    */
-    //?}
+    
+    *///?}
 
     @SubscribeEvent
     public void onServerStarting(ServerStartingEvent event) {

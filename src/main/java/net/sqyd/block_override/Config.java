@@ -3,8 +3,8 @@ package net.sqyd.block_override;
 //? if <1.21.11 {
     import net.minecraft.resources.ResourceLocation;
 //?} else {
-    /*import net.minecraft.resources.Identifier;*/
-//?}
+    /*import net.minecraft.resources.Identifier;
+*///?}
 
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
 import com.electronwill.nightconfig.core.file.FileConfig;
@@ -73,8 +73,8 @@ public class Config {
             return id != null && BuiltInRegistries.ITEM.containsKey(id);
         }
     //?} else {
-    /*
-        private static boolean validBlock(String value) {
+    
+        /*private static boolean validBlock(String value) {
             Identifier id = Identifier.tryParse(value);
             return id != null && BuiltInRegistries.BLOCK.containsKey(id);
         }
@@ -84,18 +84,18 @@ public class Config {
             Identifier id = Identifier.tryParse(value);
             return id != null && BuiltInRegistries.ITEM.containsKey(id);
         }
-    */
-    //?}
+    
+    *///?}
 
     private static Item itemOrNull(String value) {
         if(value.equals("none")) { return null; }
         //? if <1.21.2 {
             return BuiltInRegistries.ITEM.get(ResourceLocation.parse(value));
         //?} elif <1.21.11 {
-            /*return BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(value)).orElse(null);*/
-        //?} else {
-            /*return BuiltInRegistries.ITEM.getOptional(Identifier.parse(value)).orElse(null);*/
-        //?}
+            /*return BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(value)).orElse(null);
+        *///?} else {
+            /*return BuiltInRegistries.ITEM.getOptional(Identifier.parse(value)).orElse(null);
+        *///?}
     }
 
     private static boolean validateOverride(Object obj) {
@@ -155,10 +155,10 @@ public class Config {
                 //? if <1.21.2 {
                     Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(blockId));
                 //?} elif <1.21.11 {
-                    /*Block block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(blockId)).orElse(null);*/
-                //?} else {
-                    /*Block block = BuiltInRegistries.BLOCK.getOptional(Identifier.parse(blockId)).orElse(null);*/
-                //?}
+                    /*Block block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(blockId)).orElse(null);
+                *///?} else {
+                    /*Block block = BuiltInRegistries.BLOCK.getOptional(Identifier.parse(blockId)).orElse(null);
+                *///?}
 
                 Float breaktime;
                 if(cfg.get("breaktime") instanceof Number n) {

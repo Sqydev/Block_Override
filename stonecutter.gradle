@@ -1,11 +1,176 @@
+import org.gradle.api.file.ConfigurableFileCollection
+import java.security.MessageDigest
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+
 plugins {
     id 'dev.kikugie.stonecutter'
 }
 
-stonecutter.active '1.21.1'
+stonecutter.active providers.gradleProperty('vcs_version').get()
+
+def supported = stonecutter.versions.toList().sort { a, b ->
+    def av = a.version.tokenize('.').collect { it.toInteger() }
+    def bv = b.version.tokenize('.').collect { it.toInteger() }
+    for (int i = 0; i < Math.max(av.size(), bv.size()); i++) {
+        int diff = (i < av.size() ? av[i] : 0) <=> (i < bv.size() ? bv[i] : 0)
+        if (diff != 0) return diff
+    }
+    return 0
+}
+
+class MergeJarsTask extends DefaultTask {
+    @InputFiles
+    final ConfigurableFileCollection jars = project.objects.fileCollection()
+
+    @Input
+    List<List<String>> versionMetadata = []
+
+    @Input
+    String archiveBase = ''
+
+    @Input
+    String archiveVersion = ''
+
+    @OutputDirectory
+    File outputDir
+
+    @TaskAction
+    void merge() {
+        def files = jars.files.toList()
+        def parseRange = { String range ->
+            def match = (range =~ /^\s*\[([^,]+),([^)]+)\)\s*$/)
+            if (!match.matches()) throw new IllegalStateException("Unsupported version range: $range")
+            return [match[0][1], match[0][2]]
+        }
+
+        def inspect = { File jar ->
+            byte[] toml = null
+            def digest = MessageDigest.getInstance('SHA-256')
+            def zf = new ZipFile(jar)
+            try {
+                def entries = zf.entries().toList().sort { it.name }
+                for (ZipEntry entry : entries) {
+                    if (entry.directory) continue
+                    byte[] content = zf.getInputStream(entry).bytes
+                    if (entry.name == 'META-INF/neoforge.mods.toml') {
+                        toml = content
+                    } else {
+                        digest.update((entry.name + '\0').getBytes('UTF-8'))
+                        digest.update(content)
+                        digest.update((byte) 0)
+                    }
+                }
+            } finally {
+                zf.close()
+            }
+            if (toml == null) throw new IllegalStateException("Missing neoforge.mods.toml in $jar")
+            return [digest: digest.digest().encodeHex().toString(), toml: toml]
+        }
+
+        def rewriteMetadata = { byte[] toml, String mcRange, String neoRange ->
+            String dependency = null
+            def result = new StringBuilder()
+            for (String line : new String(toml, 'UTF-8').split('\n', -1)) {
+                if (line ==~ /\s*\[\[dependencies\..*\]\].*$/) dependency = null
+                def dep = (line =~ /^\s*modId\s*=\s*"([^"]+)".*$/)
+                if (dep.matches()) dependency = dep[0][1]
+                def range = (line =~ /^(\s*versionRange\s*=\s*)"[^"]*"(.*)$/)
+                if (range.matches() && (dependency == 'neoforge' || dependency == 'minecraft')) {
+                    def value = dependency == 'neoforge' ? neoRange : mcRange
+                    result.append(range[0][1]).append('"').append(value).append('"').append(range[0][2])
+                } else {
+                    result.append(line)
+                }
+                result.append('\n')
+            }
+            return result.toString().getBytes('UTF-8')
+        }
+
+        def groups = []
+        for (int i = 0; i < files.size(); i++) {
+            def info = inspect(files[i])
+            def item = [version: versionMetadata[i][0], file: files[i], digest: info.digest, toml: info.toml,
+                        mc    : parseRange(versionMetadata[i][1]), neo: parseRange(versionMetadata[i][2])]
+            def current = groups.isEmpty() ? null : groups[-1]
+            def previous = current == null ? null : current[-1]
+            if (previous != null && previous.digest == item.digest &&
+                previous.mc[1] == item.mc[0] && previous.neo[1] == item.neo[0]) {
+                current << item
+            } else {
+                groups << [item]
+            }
+        }
+
+        outputDir.mkdirs()
+        outputDir.listFiles()?.findAll { it.name.endsWith('.jar') }?.each { it.delete() }
+
+        groups.each { group ->
+            def first = group.first()
+            def last = group.last()
+            def mcRange = "[${first.mc[0]},${last.mc[1]})"
+            def neoRange = "[${first.neo[0]},${last.neo[1]})"
+            def label = first.version == last.version ? first.version : "${first.version}-${last.version}"
+            def outFile = new File(outputDir, "${archiveBase}-${archiveVersion}+mc${label}.jar")
+            def newToml = rewriteMetadata(first.toml, mcRange, neoRange)
+
+            def zf = new ZipFile(first.file)
+            try {
+                def zos = new ZipOutputStream(new FileOutputStream(outFile))
+                try {
+                    for (ZipEntry entry : zf.entries()) {
+                        if (entry.name == 'META-INF/neoforge.mods.toml') {
+                            def replaced = new ZipEntry(entry.name)
+                            replaced.time = entry.time
+                            replaced.method = entry.method
+                            zos.putNextEntry(replaced)
+                            zos.write(newToml)
+                        } else {
+                            zos.putNextEntry(new ZipEntry(entry))
+                            def inp = zf.getInputStream(entry)
+                            try {
+                                byte[] buffer = new byte[8192]
+                                int read
+                                while ((read = inp.read(buffer)) != -1) zos.write(buffer, 0, read)
+                            } finally {
+                                inp.close()
+                            }
+                        }
+                        zos.closeEntry()
+                    }
+                } finally {
+                    zos.close()
+                }
+            } finally {
+                zf.close()
+            }
+            println "  ${outFile.name} <- ${group.collect { it.version }.join(', ')} (mc ${mcRange}, neoforge ${neoRange})"
+        }
+        println "Merged ${files.size()} Minecraft versions into ${groups.size()} jars"
+    }
+}
+
+def versionInputs = supported.collect { sp ->
+    def vp = project(sp.project)
+    [jarFile              : vp.tasks.named('jar').flatMap { it.archiveFile },
+     versionMetadata      : [sp.version, vp.minecraft_version_range.toString(), vp.neo_version_range.toString()]]
+}
+
+def mergedBuild = tasks.register('mergedBuild', MergeJarsTask) {
+    group = 'project'
+    description = 'Builds the minimal set of jars covering all configured Minecraft versions'
+    dependsOn versionInputs.collect { it.jarFile }
+
+    jars.from(versionInputs.collect { it.jarFile })
+    versionMetadata = versionInputs.collect { it.versionMetadata }
+    archiveBase = project.mod_id.toString()
+    archiveVersion = project.mod_version.toString()
+    outputDir = layout.buildDirectory.dir('libs').get().asFile
+}
 
 tasks.register('chiseledBuild') {
     group = 'project'
-    description = 'Builds the mod for all configured Minecraft versions'
-    dependsOn stonecutter.tasks.named('build') { true }
+    description = 'Builds the minimal set of merged jars for all configured Minecraft versions'
+    dependsOn mergedBuild
 }
