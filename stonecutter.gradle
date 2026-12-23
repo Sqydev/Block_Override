@@ -157,6 +157,13 @@ def versionInputs = supported.collect { sp ->
      versionMetadata      : [sp.version, vp.minecraft_version_range.toString(), vp.neo_version_range.toString()]]
 }
 
+tasks.register('clean', Delete) {
+    group = 'build'
+    description = 'Cleans version builds and the root build directory'
+    delete layout.buildDirectory
+    dependsOn supported.collect { ":${it.project}:clean" }
+}
+
 def mergedBuild = tasks.register('mergedBuild', MergeJarsTask) {
     group = 'project'
     description = 'Builds the minimal set of jars covering all configured Minecraft versions'
@@ -171,6 +178,6 @@ def mergedBuild = tasks.register('mergedBuild', MergeJarsTask) {
 
 tasks.register('chiseledBuild') {
     group = 'project'
-    description = 'Builds the minimal set of merged jars for all configured Minecraft versions'
+    description = 'mergedBuild wrapper'
     dependsOn mergedBuild
 }

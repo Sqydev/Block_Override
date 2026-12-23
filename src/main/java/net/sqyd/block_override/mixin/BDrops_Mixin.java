@@ -17,6 +17,13 @@ public class BDrops_Mixin {
     @Inject(method = "getDrops(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/storage/loot/LootParams$Builder;)Ljava/util/List;", at = @At("HEAD"), cancellable = true)
     private void overrideDrops(BlockState state, LootParams.Builder params, CallbackInfoReturnable<List<ItemStack>> cir) {
         Config.Override override = Config.getOverride(state.getBlock());
-        if(override != null && override.drop() != null) { cir.setReturnValue(List.of(new ItemStack(override.drop()))); }
+
+        if(override == null || override.drops() == null) {
+            return;
+        }
+
+        List<ItemStack> drops = override.drops().stream().map(ItemStack::new).toList();
+
+        cir.setReturnValue(drops);
     }
 }

@@ -26,6 +26,7 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+    import java.util.Vector;
 
 public class Config {
     private static final Logger LOGGER = LoggerFactory.getLogger(Block_Override.MODID);
@@ -40,22 +41,31 @@ public class Config {
             #        id = "minecraft:bedrock"
             #        breaktime = 0
             #        blast = -1.0
-            #        drop = "minecraft:bedrock"
-            #        tool = "none"
+            #        drops = [
+            #            "minecraft:bedrock"
+            #        ]
+            #        tool = [
+            #            "none"
+            #        ]
             #    },
             #    {
             #        id = "minecraft:obsidian"
             #        breaktime = -1.0
             #        blast = 0.0
-            #        drop = "minecraft:diamond"
-            #        tool = "minecraft:diamond_pickaxe"
-            #    }
+            #        drops = [
+            #            "minecraft:diamond",
+            #            "minecraft:obsidian"
+            #        ]
+            #        tool = [
+            #            "minecraft:diamond_pickaxe"
+            #        ]
+            #   }
             # ]
             """;
 
     private static volatile Map<Block, Override> overrides = Map.of();
 
-    public record Override(Block block, Float breaktime, Float blast, Item drop, Item tool) {}
+    public record Override(Block block, Float breaktime, Float blast, List<Item> drops, List<Item> tools) {}
 
     public static Override getOverride(Block block) {
         return overrides.get(block);
@@ -110,11 +120,31 @@ public class Config {
         Object blast = cfg.get("blast");
         if(blast != null && !(blast instanceof Number)) { return false; }
 
-        Object drop = cfg.get("drop");
-        if(drop != null && (!(drop instanceof String dropId) || !validItem(dropId))) { return false; }
+        Object drops = cfg.get("drops");
+        if(drops != null) {
+            if(!(drops instanceof List<?> dropList)) {
+                return false;
+            }
 
-        Object tool = cfg.get("tool");
-        if(tool != null && (!(tool instanceof String toolId) || !validItem(toolId))) { return false; }
+            for(Object dropObj : dropList) {
+                if(!(dropObj instanceof String dropId) || !validItem(dropId)) {
+                    return false;
+                }
+            }
+        }
+
+        Object tools = cfg.get("tools");
+        if(tools != null) {
+            if(!(tools instanceof List<?> toolList)) {
+                return false;
+            }
+
+            for(Object toolObj : toolList) {
+                if(!(toolObj instanceof String dropId) || !validItem(dropId)) {
+                    return false;
+                }
+            }
+        }
 
         return true;
     }
@@ -176,10 +206,43 @@ public class Config {
                     blast = null;
                 }
 
-                Item drop = cfg.get("drop") instanceof String value ? itemOrNull(value) : null;
-                Item tool = cfg.get("tool") instanceof String value ? itemOrNull(value) : null;
+                List<Item> drops = new Vector<>();
 
-                parsed.put(block, new Override(block, breaktime, blast, drop, tool));
+                Object rawDrops = cfg.get("drops");
+
+                if(rawDrops instanceof List<?> dropList) {
+                    for(Object dropsObj : dropList) {
+                        if(dropsObj instanceof String dropId) {
+                            Item item = itemOrNull(dropId);
+
+                            if(item != null) {
+                                drops.add(item);
+                            }
+                        }
+                    }
+                }
+
+                List<Item> tools = new Vector<>();
+
+                Object rawTools = cfg.get("tools");
+
+                if(rawTools instanceof List<?> toolList) {
+                    if(toolList.contains("none")) {
+                        tools.clear();
+                    }
+                    else {
+                        for(Object toolObj : toolList) {
+                            if(toolObj instanceof String toolId) {
+                                Item item = itemOrNull(toolId);
+
+                                if(item != null) {
+                                    tools.add(item);
+                                }
+                            }
+                        }
+                    }
+                }
+                parsed.put(block, new Override(block, breaktime, blast, drops, tools));
             }
 
             overrides = Map.copyOf(parsed);
