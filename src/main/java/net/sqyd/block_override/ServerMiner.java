@@ -24,7 +24,7 @@ public class ServerMiner {
 
     private static boolean isSimulated(BlockState state) {
         Config.Override override = Config.getOverride(state.getBlock());
-        return override != null && override.breaktime() != null && ((VanillaHardness) state).vanillaDestroySpeed() == -1.0F;
+        return override != null && override.breaktime() != null;
     }
 
     private static boolean canReach(ServerPlayer player, BlockPos pos) {
@@ -65,16 +65,12 @@ public class ServerMiner {
             return;
         }
 
-        if(session == null || !session.pos().equals(pos) || !isSimulated(session.state())) { return; }
+        if(session == null || !session.pos().equals(pos) || !isSimulated(session.state())) {
+            return;
+        }
 
         event.setCanceled(true);
-        if(event.getAction() == PlayerInteractEvent.LeftClickBlock.Action.STOP && session.progress() >= 0.7F) {
-            clear(player, session);
-            player.gameMode.destroyBlock(pos);
-        }
-        else {
-            clear(player, session);
-        }
+        clear(player, session);
     }
 
     @SubscribeEvent
