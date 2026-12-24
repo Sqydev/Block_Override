@@ -44,7 +44,7 @@ public class Config {
             #        drops = [
             #            "minecraft:bedrock"
             #        ]
-            #        tool = [
+            #        tools = [
             #            "none"
             #        ]
             #    },
@@ -56,7 +56,7 @@ public class Config {
             #            "minecraft:diamond",
             #            "minecraft:obsidian"
             #        ]
-            #        tool = [
+            #        tools = [
             #            "minecraft:diamond_pickaxe"
             #        ]
             #   }
@@ -133,17 +133,16 @@ public class Config {
             }
         }
 
-        Object tools = cfg.get("tools");
-        if(tools != null) {
-            if(!(tools instanceof List<?> toolList)) {
-                return false;
-            }
-
+        Object tools = cfg.get("tools") != null ? cfg.get("tools") : cfg.get("tool");
+        if(tools instanceof List<?> toolList) {
             for(Object toolObj : toolList) {
-                if(!(toolObj instanceof String dropId) || !validItem(dropId)) {
+                if(!(toolObj instanceof String toolId) || !validItem(toolId)) {
                     return false;
                 }
             }
+        }
+        else if(tools != null && !(tools instanceof String toolId && validItem(toolId))) {
+            return false;
         }
 
         return true;
@@ -224,7 +223,7 @@ public class Config {
 
                 List<Item> tools = new Vector<>();
 
-                Object rawTools = cfg.get("tools");
+                Object rawTools = cfg.get("tools") != null ? cfg.get("tools") : cfg.get("tool");
 
                 if(rawTools instanceof List<?> toolList) {
                     if(toolList.contains("none")) {
@@ -240,6 +239,13 @@ public class Config {
                                 }
                             }
                         }
+                    }
+                }
+                else if(rawTools instanceof String toolId && !toolId.equals("none")) {
+                    Item item = itemOrNull(toolId);
+
+                    if(item != null) {
+                        tools.add(item);
                     }
                 }
                 parsed.put(block, new Override(block, breaktime, blast, drops, tools));
